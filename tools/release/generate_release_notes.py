@@ -217,14 +217,17 @@ Instructions:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
-        model_to_use = model[7:] if model.startswith("openai/") else model
+        model_to_use = model.split("/", 1)[1] if model.startswith(("openai/", "deepseek/")) else model
         data = {
             "model": model_to_use,
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": 1000,
             "temperature": 0.7,
         }
-        response = requests.post(f"{base_url}/v1/chat/completions", headers=headers, json=data, timeout=45)
+        if model_to_use == "deepseek-flash":
+            data["thinking"] = {"type": "disabled"}
+        endpoint = "/chat/completions" if base_url.endswith("/v1") or base_url == "https://api.deepseek.com" else "/v1/chat/completions"
+        response = requests.post(f"{base_url}{endpoint}", headers=headers, json=data, timeout=45)
         response.raise_for_status()
         result = response.json()
         content = result.get("choices", [{}])[0].get("message", {}).get("content", "")
